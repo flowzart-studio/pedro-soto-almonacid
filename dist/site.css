@@ -64,7 +64,7 @@ figcaption{font:.73rem/1.5 var(--mono);color:var(--quiet);padding-top:8px}
 .ruled>*:last-child{border-bottom:1px solid var(--line)}
 .ruled h2{font:600 1.2rem/1.25 var(--sans);letter-spacing:-.02em}
 .ruled a{text-decoration:none}
-.ruled a:hover{text-decoration:underline}
+.ruled a:hover,.ruled a.text-link{text-decoration:underline}
 .profile{align-items:center}
 .profile figure{max-width:400px}
 .profile img{aspect-ratio:1.2;object-fit:cover;object-position:center 34%}
