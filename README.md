@@ -1,4 +1,15 @@
-# Flowzart Studio V2 — estado de cierre
+# Flowzart Studio · Sitio profesional
+
+La versión oficial del portafolio es B, desarrollada en FWEB-002 y aprobada el 8 de diciembre de 2026. La distribución estática está en `dist/`. El workflow manual Publicar sitio en GitHub Pages comprueba el paquete y publica desde `main`.
+
+- [Sitio público](https://flowzart-studio.github.io/pedro-soto-almonacid/)
+- [Catálogo](https://flowzart-studio.github.io/pedro-soto-almonacid/proyectos.html)
+- [Respaldo de la versión cinematográfica](https://github.com/flowzart-studio/pedro-soto-almonacid/tree/backup-cinematica-v2-2026-12-08)
+
+## Registro histórico
+
+
+### Flowzart Studio V2 — estado de cierre
 
 Actualización: 20 de octubre de 2026. Flowzart V2 publicada mediante el procedimiento existente de GitHub Pages. Estructura, secciones, textos y microinteracciones aprobados; 18 fichas y seis destacados. Se inició el reemplazo progresivo de imágenes temporales por fotografías auténticas, planos y capturas de aplicaciones.
 

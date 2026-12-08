@@ -1,23 +1,57 @@
 'use strict';
-const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
-const dir=path.resolve(__dirname,'../dist'),read=f=>fs.readFileSync(path.join(dir,f),'utf8');
-const h=read('index.html'),full=read('portafolio.html'),data=JSON.parse(read('content/portfolio.json'));
-require(path.join(dir,'js/app.js')).validModel(JSON.parse(read('content/site.json')));
-assert.equal(data.items.length,18);assert.equal((h.match(/data-featured-id=/g)||[]).length,6);assert.equal((full.match(/class="work-card"/g)||[]).length,18);
-assert.ok(h.includes('Estudio de ingeniería, tecnología y diseño de Pedro Soto Almonacid.'));
-assert.ok(h.includes('Soluciones de ingeniería, tecnología y diseño para personas, empresas e instituciones. Desde la planificación de un proyecto hasta su ejecución.'));
-assert.ok(h.includes('href="#contacto" class="cinema-contact-link"'));assert.ok(h.includes('href="#trabajos" class="cinema-project-link"'));
-assert.ok(!h.includes('MOTION EXPERIENCE / V2'));assert.ok(!h.includes('cinema-now'));assert.ok(!h.includes('cinema-player-note'));
-assert.ok(h.includes('<div class="cinema-scene-list" hidden inert aria-hidden="true">'));
-assert.ok(!h.includes('data-connection'));assert.ok(h.includes('areas-background'));assert.ok(h.includes('retrato-profesional.webp'));assert.ok(h.includes('css/final-editorial.css'));assert.ok(h.includes('js/section-motion.js'));assert.ok(h.includes('playsinline'));assert.ok(!h.includes('<video controls'));
-const clips=[...h.matchAll(/data-src="([^"]+\.mp4)"/g)].map(m=>m[1]);assert.equal(clips.length,4);
-for(const file of clips)assert.ok(fs.statSync(path.join(dir,file)).size>500000,file);
-for(const [file,html]of [['index.html',h],['portafolio.html',full]])for(const m of html.matchAll(/(?:src|href|srcset|data-src|data-poster|data-fallback)="([^"]+)"/g)){
- const ref=m[1];if(/^(?:https?:|mailto:|data:)/.test(ref))continue;
- assert.ok(!ref.startsWith('/'),ref);
- const [relative,anchor]=ref.split('#'),destination=relative?relative.split('?')[0]:file;
- assert.ok(fs.existsSync(path.join(dir,destination)),ref);
- if(anchor)assert.ok(read(destination).includes('id="'+anchor+'"'),ref);
+
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const dist = path.resolve(__dirname, '../dist');
+const base = new URL('https://flowzart-studio.github.io/pedro-soto-almonacid/');
+const read = file => fs.readFileSync(path.join(dist, file), 'utf8');
+const entries = fs.readdirSync(dist);
+const pages = entries.filter(file => file.endsWith('.html'));
+const projects = pages.filter(file => /^proyecto-[a-z0-9-]+\.html$/.test(file));
+assert.ok(projects.length >= 28, 'El paquete debe incluir el catálogo aprobado');
+assert.ok(fs.statSync(path.join(dist, '.nojekyll')).isFile());
+assert.ok(entries.every(file => /^proyecto-[a-z0-9-]+\.html$/.test(file) ||
+  ['.nojekyll', '404.html', 'index.html', 'media', 'portafolio.html', 'proyectos.html', 'site.css', 'site.js'].includes(file)));
+
+const home = read('index.html');
+for (const marker of ['Ingeniería <em>aplicada.', 'id="contacto"', 'mailto:', 'https://wa.me/', 'https://www.linkedin.com/']) {
+  assert.ok(home.includes(marker), marker);
 }
-for(const file of ['assets/images/areas/areas-trabajo-banner.webp','assets/images/areas/areas-trabajo-banner-mobile.webp','assets/images/profile/retrato-profesional.webp']){const bytes=fs.readFileSync(path.join(dir,file));assert.equal(bytes.toString('ascii',0,4),'RIFF');assert.equal(bytes.toString('ascii',8,12),'WEBP');}
-console.log('Public release: identity, copy, native links, SVG, six highlights, 18 cards, four MP4s and relative routes OK.');
+const catalog = read('proyectos.html');
+assert.equal([...catalog.matchAll(/data-project="/g)].length, projects.length);
+assert.ok(read('portafolio.html').includes('"ING-02":"./proyecto-subdivision-rural.html"'));
+assert.ok(read('404.html').includes(`<base href="${base.pathname}">`));
+const mediaUsed = new Set();
+for (const file of pages) {
+  const html = read(file);
+  assert.ok(html.includes('<html lang="es-CL">') && html.includes('<title>'));
+  if (file !== '404.html') {
+    const leaf = file === 'index.html' ? '' : file === 'portafolio.html' ? 'proyectos.html' : file;
+    assert.ok(html.includes(`<link rel="canonical" href="${new URL(leaf, base)}">`), file);
+    assert.ok(!html.includes('noindex,nofollow'), file);
+  }
+  for (const [, ref] of html.matchAll(/\s(?:href|src|poster)="([^"]+)"/g)) {
+    if (/^(mailto:|data:)/.test(ref)) continue;
+    const url = new URL(ref, new URL(file, base));
+    if (url.origin !== base.origin) {
+      assert.equal(url.protocol, 'https:', ref);
+      continue;
+    }
+    assert.ok(url.pathname.startsWith(base.pathname), ref);
+    const target = url.pathname.slice(base.pathname.length) || 'index.html';
+    assert.ok(fs.statSync(path.join(dist,target)).isFile(), `${file} → ${ref}`);
+    if (target.startsWith('media/')) mediaUsed.add(target.slice(6));
+    if (url.hash) assert.ok(read(target).includes('id="' + url.hash.slice(1) + '"'), `${file} → ${ref}`);
+  }
+}
+const media = fs.readdirSync(path.join(dist,'media'));
+assert.deepEqual(media.sort(), [...mediaUsed].sort());
+for (const file of media) {
+  assert.match(file, /^[a-z0-9-]+\.(webp|mp4|jpg|vtt)$/);
+  const bytes = fs.readFileSync(path.join(dist,'media',file));
+  assert.ok(bytes.length > 0, file);
+  if(file.endsWith('.webp')) assert.equal(bytes.toString('ascii',8,12),'WEBP',file);
+}
+console.log(`Paquete FWEB-002: ${projects.length} fichas, ${pages.length} documentos y ${media.length} recursos comprobados.`);
